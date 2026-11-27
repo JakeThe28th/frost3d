@@ -78,8 +78,15 @@ public class SimpleCanvas implements F3DCanvas {
 		
 		/** Reverts to the previous scissor box. */
 		public void pop_scissor() {
-			renderqueue.pop_scissor(gui_bounds);
+			renderqueue.pop_scissor();
 		}
+		
+		public void push_depth_test (boolean value) { renderqueue.push_depth_test (value); }
+		public void pop_depth_test  (			  ) { renderqueue.pop_depth_test  (	    ); }
+
+		public void push_depth_func (int	 value) { renderqueue.push_depth_func (value); }
+		public void pop_depth_func  (			  ) { renderqueue.pop_depth_func  (	    ); }
+
 		
 		public void push_scissor(int left, int top, int right, int bottom) {
 			push_scissor(new Rectangle(left, top, right, bottom));

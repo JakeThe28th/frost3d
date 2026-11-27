@@ -19,6 +19,7 @@ import java.util.Map;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL40;
 
 import frost3d.data.BuiltinShaders;
@@ -33,22 +34,33 @@ public class RenderQueue {
 
 	// -- ++ (  state used for queue()  ) ++ -- //
 
-	HashMap			<String, Integer> 	intuniforms 	= new HashMap<>(); // ex : funny scrolling effect in mplayer
-	HashMap			<String, Vector4f> 	vecuniforms 	= new HashMap<>(); // ex : mix_color
-	HashMap			<String, Matrix4f> 	matuniforms 	= new HashMap<>(); // ex : transform, world
-	LimitedStack	<Rectangle>  		scissors 		= new LimitedStack<>();
-	GLMesh 					 			mesh 			= null;
-	GLTexture[]							textures		= null;
-	GLShaderProgram 					shader			= BuiltinShaders.CORE;
+	HashMap			<String, Integer> 	intuniforms = new HashMap<>(); // ex : xD scrolling effect in mplayer
+	HashMap			<String, Vector4f> 	vecuniforms = new HashMap<>(); // ex : mix_color
+	HashMap			<String, Matrix4f> 	matuniforms = new HashMap<>(); // ex : transform, world
+	LimitedStack	<Rectangle>  		scissors 	= new LimitedStack<>();
+	GLMesh 					 			mesh 		= null;
+	GLTexture[]							textures	= null;
+	GLShaderProgram 					shader		= BuiltinShaders.CORE;
 	
-	{ scissors.push(null); }
+	LimitedStack	<Integer>  			depth_func 	= new LimitedStack<>();
+	LimitedStack	<Boolean>  			depth_test 	= new LimitedStack<>();
+
 	
-	{
-		 // intuniforms.put("texture0", 0); // TODO for texture slots
+	{ 
+		scissors		.push(null);
+		depth_func	 	.push(GL11.GL_LESS);
+		depth_test  	.push(false);
+		// intuniforms.put("texture0", 0); // TODO for texture slots
 	}
 	
-	public void push_scissor(Rectangle box) { scissors.push(box); }
-	public void pop_scissor(Rectangle box) { scissors.pop(); }
+	public void push_scissor	(Rectangle box) { scissors.push(box); }
+	public void pop_scissor		() { scissors.pop(); }
+	
+	public void push_depth_func	(int function) { depth_func.push(function); }
+	public void pop_depth_func	() { depth_func.pop(); }
+	
+	public void push_depth_test	(boolean value) { depth_test.push(value); }
+	public void pop_depth_test	() { depth_test.pop(); }
 
 	public void uniform(String name, int v) {
 		intuniforms.put(name, v);
@@ -94,14 +106,26 @@ public class RenderQueue {
 			Rectangle 		scissor,
 			GLMesh 			mesh,
 			GLTexture[] 	textures,
-			GLShaderProgram	shader
+			GLShaderProgram	shader,
+			int				depth_func,
+			boolean			depth_test
 			) { }
 	
 	ArrayList<RenderState> queue = new ArrayList<RenderState>();
 	
 	public void queue() {
-		if (shader == null) throw new Error("Default shader is null. Did a RenderQueue method get called before BuiltinShaders.init()?");
-		queue.add(new RenderState(Map.copyOf(intuniforms), Map.copyOf(vecuniforms), Map.copyOf(matuniforms), scissors.peek(), mesh, textures, shader));
+		if (shader == null) 
+				throw new Error("Default shader is null. Has BuiltinShaders.init() been called yet?");
+		queue.add(new RenderState(
+				Map.copyOf(intuniforms), 
+				Map.copyOf(vecuniforms), 
+				Map.copyOf(matuniforms), 
+				scissors.peek(), 
+				mesh, 
+				textures, 
+				shader, 
+				depth_func.peek(),
+				depth_test.peek()));
 	}
 	
 	// -- ++ (  actual rendering  ) ++ -- //
@@ -115,6 +139,9 @@ public class RenderQueue {
 	Map<String, Vector4f> 	last_vecuniforms;
 	Map<String, Matrix4f> 	last_matuniforms;
 	
+	int		last_depth_func;
+	boolean last_depth_test;
+	
 	public void render() {
 		last_mesh = null;
 		last_textures = new GLTexture[4];
@@ -125,7 +152,21 @@ public class RenderQueue {
 		last_vecuniforms = new HashMap<>();
 		last_matuniforms = new HashMap<>();
 		
+		last_depth_func = Integer.MAX_VALUE - 67;
+		last_depth_test = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+		
 		for (RenderState state : queue) {
+			
+			if (state.depth_test != last_depth_test) {
+				if ( state.depth_test) GL11.glEnable(GL11.GL_DEPTH_TEST);
+				if (!state.depth_test) GL11.glDisable(GL11.GL_DEPTH_TEST);
+				last_depth_test = state.depth_test;
+			}
+			
+			if (state.depth_func != last_depth_func) {
+				GL11.glDepthFunc(state.depth_func);
+				last_depth_func = state.depth_func;
+			}
 
 			if (last_shader == null || !last_shader.equals(state.shader)) {
 				state.shader.bind();
