@@ -104,6 +104,13 @@ public class GLShaderProgram {
 			);
 	}
 	
+	public static void uniform(String uniform, Float value) {
+		GL40.glUniform1f(
+				GLState.current_shader.location(uniform),
+				value
+			);
+	}
+	
 	/** Returns an array of floats from a given matrix.
 	 *  ...Because that takes more than one line,
 	 *  for some reason... */
