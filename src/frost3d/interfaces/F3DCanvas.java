@@ -34,6 +34,14 @@ public interface F3DCanvas {
 	/** Saves the current shader and then sets the new shader to this. */
 	public void push_shader(GLShaderProgram shader) ;
 	
+	/** Saves whether or not the depth test is currently enabled, and then sets it to this. */
+	public void push_depth_test (boolean value);
+	public void pop_depth_test  ();
+
+	/** Saves the current depth test function, and then set the new one to this. */
+	public void push_depth_func (int	 value);
+	public void pop_depth_func  ();
+	
 	/** Reverts to the previous shader. */
 	public void pop_shader();
 	
