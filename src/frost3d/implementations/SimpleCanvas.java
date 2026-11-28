@@ -122,6 +122,16 @@ public class SimpleCanvas implements F3DCanvas {
 			renderqueue.render();		
 		}
 		
+		public void draw_frame(int clear_bits) {
+			// clear the framebuffer
+			if (framebuffer != null) framebuffer.bind();
+			if (framebuffer == null && GLState.bindFramebuffer(0)) glViewport(0,0, width, height);
+			GLState.clearColor(clear_color.x, clear_color.y, clear_color.z, clear_color.w);
+			GLState.clear(clear_bits);
+			
+			renderqueue.render();		
+		}
+		
 		@Override public void 		uniform(String name, int 	  v) { renderqueue.uniform(name, v); }
 		@Override public void 		uniform(String name, Vector4f v) { renderqueue.uniform(name, v); }
 		@Override public void 		uniform(String name, Matrix4f v) { renderqueue.uniform(name, v); }
