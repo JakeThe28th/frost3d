@@ -2,6 +2,7 @@ package frost3d;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
+import org.joml.Vector4f;
 
 import frost3d.implementations.SimpleMesh;
 import frost3d.implementations.SimpleTexture;
@@ -91,10 +92,21 @@ public class Shapes {
 		canvas.queue(unit_square, transform, white);
 	}
 	
+	public static void rect(F3DCanvas canvas, int left, int top, int right, int bottom, float depth) {
+		Matrix4f transform = new Matrix4f().translate(left, top, depth).scale(right-left, bottom-top, 1);
+		canvas.queue(unit_square, transform, white);
+	}
+	
 	public static void rect(F3DCanvas canvas, int left, int top, int right, int bottom, int depth, GLTexture texture) {
 		Matrix4f transform = new Matrix4f().translate(left, top, depth).scale(right-left, bottom-top, 1);
 		canvas.queue(unit_square, transform, texture);
 	}
+	
+	public static void rect(F3DCanvas canvas, int left, int top, int right, int bottom, float depth, GLTexture texture) {
+		Matrix4f transform = new Matrix4f().translate(left, top, depth).scale(right-left, bottom-top, 1);
+		canvas.queue(unit_square, transform, texture);
+	}
+
 
 	public static void dot(F3DCanvas canvas, int x, int y, int z, int radius) {
 		Matrix4f transform = new Matrix4f().translate(x, y, z).scale(radius);
@@ -106,6 +118,28 @@ public class Shapes {
 		Matrix4f transform = new Matrix4f()
 				.translate(x1, y1, depth)
 				.rotateXYZ(0, 0, (float) Utility.angle2d(x2, y1, x1, y2))
+				.translate(-width/2, 0, 0) // center
+				.scale(width, distance, 1);
+		canvas.queue(unit_square, transform, white);
+	}
+
+	public static void line(F3DCanvas canvas, float x1, float y1, float z1, float x2, float y2, float z2, int width) {
+		float distance = Utility.distance(new Vector3d(x1, y1, z1), new Vector3d(x2, y2, z2));
+		// ok gonna be honest i trial and errored this so TODO : cleanup
+		float floor_angle = (float) Utility.angle2d(z2, y1, z1, y2);
+			// rotate so that the points are along a plane between x/z
+			Matrix4f floor_rot = new Matrix4f().rotateXYZ((float) floor_angle, 0, 0);
+			Vector4f rotate_p2 = new Vector4f(x2, y2, z2, 1);
+			// fun fact : using plain p1 instead of this works fine if p1 is [near] 0, 0
+			// this was definitely not an issue when trying to find out why why averificare was working
+			// but it was broken in the editor   ( O v O )
+			Vector4f rotate_p1 = new Vector4f(x1, y1, z1, 1);
+			floor_rot.transform(rotate_p2);
+			floor_rot.transform(rotate_p1);
+		float plane_angle = (float) Utility.angle2d(rotate_p2.x, rotate_p1.y, rotate_p1.x, rotate_p2.y);
+		Matrix4f transform = new Matrix4f()
+				.translate(x1, y1, z1)
+				.rotateXYZ(-floor_angle, 0, plane_angle)
 				.translate(-width/2, 0, 0) // center
 				.scale(width, distance, 1);
 		canvas.queue(unit_square, transform, white);
